@@ -53,5 +53,6 @@
     <string name="cd_heal">Frasco de cura</string>
     <string name="cd_pause">Pausar jogo</string>
     <string name="cd_brightness">Alternar brilho do cenário</string>
+    <string name="cd_mute">Alternar efeitos sonoros</string>
     <string name="cd_close">Fechar</string>
 </resources>

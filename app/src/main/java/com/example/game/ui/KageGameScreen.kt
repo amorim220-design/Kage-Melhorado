@@ -1,5 +1,6 @@
 package com.example.game.ui
 
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -14,9 +15,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.example.game.assets.KageAssetStore
+import com.example.game.audio.KageAudioEngine
 import com.example.game.engine.KageGameEngine
+import com.example.game.model.HapticCue
 import com.example.game.model.HudSnapshot
 import com.example.game.model.ScreenMode
 import com.example.game.render.KageWorldCanvas
@@ -25,6 +29,7 @@ import com.example.ui.theme.*
 @Composable
 fun KageGameScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val view = LocalView.current
     var assetStore by remember { mutableStateOf<KageAssetStore?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
 
@@ -74,9 +79,32 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     }
 
     val engine = remember { KageGameEngine() }
+    val audioEngine = remember { KageAudioEngine() }
     var frameTick by remember { mutableLongStateOf(0L) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
     val focusRequester = remember { FocusRequester() }
+
+    // Wire procedural SFX & tactile haptics cleanly with lifecycle cleanup
+    DisposableEffect(engine, audioEngine, view) {
+        audioEngine.warmUp()
+        engine.onSfx = { sfx -> audioEngine.play(sfx) }
+        engine.onHaptic = { cue ->
+            val flag = when (cue) {
+                HapticCue.PARRY_PERFECT, HapticCue.BOSS_SLAM -> HapticFeedbackConstants.LONG_PRESS
+                HapticCue.HEAVY_IMPACT, HapticCue.PLAYER_HURT -> HapticFeedbackConstants.VIRTUAL_KEY
+                HapticCue.LIGHT_IMPACT -> HapticFeedbackConstants.CLOCK_TICK
+            }
+            try {
+                view.performHapticFeedback(flag)
+            } catch (_: Throwable) {
+            }
+        }
+        onDispose {
+            engine.onSfx = null
+            engine.onHaptic = null
+            audioEngine.release()
+        }
+    }
 
     // Real-time game loop synchronized to display VSync via withFrameNanos
     LaunchedEffect(engine) {
@@ -155,14 +183,14 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 )
             }
             else -> {
-                // Live 6-layer parallax world + sprites + VFX
+                // Live 6-layer parallax world + sprites + particles + VFX
                 KageWorldCanvas(
                     engine = engine,
                     assets = assets,
                     frameTick = frameTick
                 )
 
-                // UI01 HUD (bars, Boss bar, measured FPS, brightness toggle, dialogue)
+                // UI01 HUD (bars, Style Rank, Boss bar, measured FPS, mute & brightness toggles, dialogue)
                 KageHudOverlay(
                     hud = hud,
                     onPauseClick = {
@@ -171,6 +199,11 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                     },
                     onToggleBrightness = {
                         engine.highBrightness = !engine.highBrightness
+                        hud = engine.buildHudSnapshot()
+                    },
+                    onToggleMute = {
+                        engine.muted = !engine.muted
+                        audioEngine.muted = engine.muted
                         hud = engine.buildHudSnapshot()
                     },
                     onInteractClick = {
@@ -275,11 +308,13 @@ private fun handleHardwareKeyEvent(
         }
         Key.Spacebar -> {
             if (isDown) engine.input.jumpPressed = true
+            else if (isUp) engine.input.jumpReleased = true
             return true
         }
         Key.W, Key.DirectionUp -> {
             engine.input.moveUp = isDown
             if (isDown && !engine.input.attackPressed) engine.input.jumpPressed = true
+            else if (isUp) engine.input.jumpReleased = true
             return true
         }
         Key.S, Key.DirectionDown -> {

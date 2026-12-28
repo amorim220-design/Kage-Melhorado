@@ -365,9 +365,16 @@ fun KageOutcomeOverlay(
                     textAlign = TextAlign.Center
                 )
                 if (isVictory) {
+                    val rankText = if (hud.bestStyleRank.letter.isNotEmpty()) "${hud.bestStyleRank.letter} (${hud.bestStyleRank.title})" else "C"
                     Text(
-                        text = "Inimigos derrotados: ${hud.defeatedCount}/${hud.totalEnemies}  ·  Registro R01: ${if (hud.r01Collected) "Encontrado" else "Não coletado"}",
-                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
+                        text = "Inimigos: ${hud.defeatedCount}/${hud.totalEnemies}  ·  Estilo: $rankText  ·  Combo Máx: ${hud.maxComboReached}x",
+                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Aparos Perfeitos: ${hud.perfectParries}  ·  Esquivas Perfeitas: ${hud.perfectDodges}  ·  R01: ${if (hud.r01Collected) "Coletado" else "Pendente"}",
+                        style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan),
+                        textAlign = TextAlign.Center
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -451,15 +458,15 @@ private fun ControlsSummaryBox() {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("COMBOS E GOLPES DE KATANA:", style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan))
-            Text("• Leve (J/Z ou ATACAR): Combo 3 cortes (10 / 11 / 15) · No ar: Combo Aéreo 2 cortes (10 / 14)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("COMBOS, DEFESA E ESTILO DE KATANA:", style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan))
+            Text("• Leve (J/Z ou ATACAR): Combo 3 cortes (10 / 11 / 15) · No ar: Combo Aéreo 2 cortes · Corta flechas no ar!", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Pesado (H/U/V ou PESADO): Corte Pesado Quebra-Guarda (25 dano + atordoamento)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Lançador (ATACAR → PESADO ou W+J): Corte Ascendente (12) — ergue inimigos para combo aéreo!", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Lançador (ATACAR → PESADO ou W+J): Corte Ascendente (12) — ergue inimigos para combo aéreo + Dash Aéreo!", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Mergulho (No ar: PESADO ou S+J): Mergulho da Lâmina (20 dano em área no impacto)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Estocada Dash (DASH → ATACAR): Avanço perfurante elétrico (14 dano)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Contra-Golpe (APARO PERFEITO → ATACAR): Riposte devastador (24 dano + atordoamento)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Estocada Dash (DASH → ATACAR) e Esquiva Perfeita: atravesse golpes no tempo certo (+8 energia + Contra-Golpe!)", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Contra-Golpe (APARO PERFEITO → ATACAR): Riposte devastador (24 dano + atordoamento) · Varie golpes para Rank S!", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Spacer(Modifier.height(2.dp))
-            Text("MOVIMENTO & PODERES: A/D correr · Espaço saltar · Shift/L dash · Ctrl/C aparar · K/X/1 Relâmpago · Q curar · E ler R01", style = MaterialTheme.typography.labelSmall.copy(color = KageAmber))
+            Text("MOVIMENTO & PODERES: A/D correr · Espaço saltar (segure p/ altura) · Shift/L dash (chão/ar) · Ctrl/C aparar · K/X/1 Relâmpago · Q curar · E ler R01", style = MaterialTheme.typography.labelSmall.copy(color = KageAmber))
         }
     }
 }

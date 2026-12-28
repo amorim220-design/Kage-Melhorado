@@ -22,35 +22,50 @@ object GameConstants {
     val JUMP_VELOCITY: Float = sqrt(2f * GRAVITY * JUMP_HEIGHT)
 
     // Buffers & feel (KAGE_03 Section 1 & 2)
-    const val INPUT_BUFFER_SEC = 0.12f  // 120 ms
-    const val COYOTE_TIME_SEC = 0.10f   // 100 ms
-    const val JUMP_BUFFER_SEC = 0.12f   // 120 ms
+    const val INPUT_BUFFER_SEC = 0.14f  // 140 ms responsive buffer
+    const val COYOTE_TIME_SEC = 0.11f   // 110 ms
+    const val JUMP_BUFFER_SEC = 0.13f   // 130 ms
+    const val JUMP_CUT_MULT = 0.50f     // Variable jump height on early button release
 
-    // Dash (KAGE_03 Section 2)
+    // Dash & Air Dash (KAGE_03 Section 2)
     const val DASH_DISTANCE = 3.4f      // units
     const val DASH_DURATION = 0.20f     // seconds
     const val DASH_SPEED = DASH_DISTANCE / DASH_DURATION
-    const val DASH_COOLDOWN = 0.40f     // seconds
-    const val DASH_INVULN = 0.12f       // seconds
+    const val DASH_COOLDOWN = 0.38f     // seconds
+    const val DASH_INVULN = 0.14f       // seconds (generous i-frames for crisp dodges)
+    const val AIR_DASH_MAX_CHARGES = 1
+    const val PERFECT_DODGE_ENERGY_GAIN = 8f
+    const val PERFECT_DODGE_HITSTOP = 0.045f
+    const val ARROW_CUT_ENERGY_GAIN = 6f
 
     // Parry & Guard (KAGE_03 Section 2)
-    const val PARRY_WINDOW = 0.14f      // 140 ms perfect parry window
+    const val PARRY_WINDOW = 0.15f      // 150 ms perfect parry window
     const val PARRY_HOLD_MAX = 0.42f    // total guard stance duration on tap
-    const val PARRY_COOLDOWN = 0.22f
+    const val PARRY_COOLDOWN = 0.20f
     const val PARRY_ENERGY_GAIN = 10f
     const val GUARD_DAMAGE_MULT = 0.30f // 70% mitigation on regular guard block
+
+    // Style Rank system (KAGE_01 Section 6: rewards variety & defense)
+    const val STYLE_DECAY_DELAY = 3.2f
+    const val STYLE_DECAY_RATE = 14f
+    const val STYLE_MAX_SCORE = 100f
+
+    // Enemy tactical spacing & VFX caps
+    const val ENEMY_SEPARATION_DIST = 1.35f
+    const val ENEMY_SEPARATION_FORCE = 4.4f
+    const val MAX_PARTICLES = 180
 
     // Light 3-hit combo (KAGE_03 Section 2)
     val COMBO_DAMAGE = intArrayOf(10, 11, 15)
     val COMBO_DURATION = floatArrayOf(0.26f, 0.28f, 0.36f)
-    const val COMBO_CHAIN_WINDOW = 0.36f
+    const val COMBO_CHAIN_WINDOW = 0.38f
     const val LIGHT_HIT_ENERGY_GAIN = 5f
-    const val ATTACK_RANGE = 2.35f
+    const val ATTACK_RANGE = 2.40f
 
     // Expanded Katana Moveset (KAGE_01 Section 6 / KAGE_03 Section 2)
     const val HEAVY_DAMAGE = 25
-    const val HEAVY_DURATION = 0.56f
-    const val HEAVY_RANGE = 2.85f
+    const val HEAVY_DURATION = 0.54f
+    const val HEAVY_RANGE = 2.90f
     const val HEAVY_ENERGY_GAIN = 8f
 
     const val LAUNCHER_DAMAGE = 12
@@ -62,13 +77,13 @@ object GameConstants {
     val AIR_COMBO_DURATION = floatArrayOf(0.24f, 0.30f)
 
     const val PLUNGE_DAMAGE = 20
-    const val PLUNGE_FALL_SPEED = -22.0f
+    const val PLUNGE_FALL_SPEED = -22.5f
     const val PLUNGE_IMPACT_DURATION = 0.24f
-    const val PLUNGE_AOE_RADIUS = 2.65f
+    const val PLUNGE_AOE_RADIUS = 2.75f
 
     const val DASH_STRIKE_DAMAGE = 14
     const val DASH_STRIKE_DURATION = 0.26f
-    const val DASH_STRIKE_SPEED = 13.5f
+    const val DASH_STRIKE_SPEED = 13.8f
 
     const val RIPOSTE_DAMAGE = 24
     const val RIPOSTE_DURATION = 0.30f
@@ -79,7 +94,7 @@ object GameConstants {
     const val P01_DAMAGE = 22
     const val P01_COOLDOWN = 0.75f
     const val P01_DURATION = 0.32f
-    const val P01_PROJECTILE_SPEED = 16.5f
+    const val P01_PROJECTILE_SPEED = 17.0f
 
     // Vitality & Healing (KAGE_01 Section 6 / KAGE_03 Section 2)
     const val KAGE_MAX_HP = 100
@@ -88,13 +103,13 @@ object GameConstants {
     const val ENERGY_PASSIVE_RATE = 4.5f
     const val HEAL_AMOUNT = 35
     const val HEAL_MAX_CHARGES = 3
-    const val HEAL_DURATION = 0.75f
+    const val HEAL_DURATION = 0.72f
 
     // Hitstop & feedback (KAGE_03 Section 2: 25-60 ms)
     const val HITSTOP_LIGHT = 0.032f
-    const val HITSTOP_HEAVY = 0.055f
-    const val HITSTOP_PARRY = 0.075f
-    const val KAGE_HURT_INVULN = 0.55f
+    const val HITSTOP_HEAVY = 0.056f
+    const val HITSTOP_PARRY = 0.080f
+    const val KAGE_HURT_INVULN = 0.58f
 
     // Enemy stats (KAGE_03 Section 2)
     const val E01_MAX_HP = 35

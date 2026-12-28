@@ -158,4 +158,115 @@ class KageEngineTest {
         engine.stepFrame(1f / 60f)
         assertEquals(KageAction.COUNTER_RIPOSTE, engine.player.action)
     }
+
+    @Test
+    fun variableJumpAirDashAndPerfectDodgeWorkSmoothly() {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z01, keepTitle = false)
+        val sfxLog = mutableListOf<SfxEvent>()
+        engine.onSfx = { sfxLog.add(it) }
+
+        // 1. Short hop via early jumpReleased reaches lower peak than full jump (~2.1u)
+        val baseGround = GameConstants.groundElevationAt(engine.player.x)
+        engine.input.jumpPressed = true
+        engine.stepFrame(1f / 60f)
+        repeat(4) { engine.stepFrame(1f / 60f) }
+        engine.input.jumpReleased = true
+        var shortPeak = 0f
+        repeat(35) {
+            engine.stepFrame(1f / 60f)
+            val dy = engine.player.y - baseGround
+            if (dy > shortPeak) shortPeak = dy
+        }
+        assertTrue("Expected short hop peak < 1.7u, got $shortPeak", shortPeak in 0.6f..1.65f)
+        assertTrue("Expected JUMP and LAND SFX", sfxLog.contains(SfxEvent.JUMP) && sfxLog.contains(SfxEvent.LAND))
+
+        // 2. Air Dash consumes 1 air charge and cannot air-dash twice without landing/hitting
+        engine.input.jumpPressed = true
+        repeat(8) { engine.stepFrame(1f / 60f) }
+        assertFalse(engine.player.onGround)
+        engine.player.dashCooldown = 0f
+        engine.input.dashPressed = true
+        engine.stepFrame(1f / 60f)
+        assertEquals(KageAction.DASH, engine.player.action)
+        assertEquals(0, engine.player.airDashCharges)
+
+        // 3. Perfect Dodge during Dash i-frames restores +8 energy & increments counter
+        val e01 = engine.enemies.first { it.type == EnemyType.E01_ASH_WANDERER }
+        val energyBefore = engine.player.energy
+        engine.applyDamageToPlayer(GameConstants.E01_DAMAGE, e01, -1f, parryable = true)
+        assertEquals(1, engine.player.perfectDodges)
+        assertEquals(energyBefore + GameConstants.PERFECT_DODGE_ENERGY_GAIN, engine.player.energy, 0.1f)
+        assertTrue("Expected PERFECT_DODGE SFX", sfxLog.contains(SfxEvent.PERFECT_DODGE))
+        assertTrue("Expected riposte window after perfect dodge", engine.player.riposteWindowTimer > 0f)
+    }
+
+    @Test
+    fun katanaCutsArrowsAndStyleRankRewardsVariety() {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z02, keepTitle = false)
+        val sfxLog = mutableListOf<SfxEvent>()
+        engine.onSfx = { sfxLog.add(it) }
+
+        // Spawn an incoming E02 arrow right in front of Kage and slash it
+        engine.player.facingRight = true
+        engine.spawnProjectile(
+            kind = ProjectileKind.E02_ARROW,
+            x = engine.player.x + 1.4f,
+            y = engine.player.y + 1.0f,
+            vx = -GameConstants.E02_ARROW_SPEED,
+            damage = GameConstants.E02_DAMAGE,
+            fromPlayer = false,
+            life = 1.5f,
+            radius = 0.42f
+        )
+        val energyBefore = engine.player.energy
+        engine.input.attackPressed = true
+        repeat(8) { engine.stepFrame(1f / 60f) }
+        assertTrue("Expected arrow to be cut!", sfxLog.contains(SfxEvent.ARROW_CUT))
+        assertTrue("Expected energy gain from cutting arrow", engine.player.energy >= energyBefore + GameConstants.ARROW_CUT_ENERGY_GAIN)
+
+        // Style meter: varied moves yield higher score than repeating the exact same move
+        val engRepeated = KageGameEngine()
+        engRepeated.resetStage(ZoneId.Z01, keepTitle = false)
+        repeat(4) { engRepeated.addStylePoints("LIGHT_0", 10f) }
+
+        val engVaried = KageGameEngine()
+        engVaried.resetStage(ZoneId.Z01, keepTitle = false)
+        engVaried.addStylePoints("LIGHT_0", 10f)
+        engVaried.addStylePoints("LIGHT_1", 10f)
+        engVaried.addStylePoints("LAUNCHER", 10f)
+        engVaried.addStylePoints("HEAVY_SLASH", 10f)
+
+        assertTrue(
+            "Varied moves (${engVaried.player.styleScore}) should score higher than repeated (${engRepeated.player.styleScore})",
+            engVaried.player.styleScore > engRepeated.player.styleScore + 15f
+        )
+        assertTrue("Varied combo should reach at least C rank", StyleRank.fromScore(engVaried.player.styleScore) >= StyleRank.C)
+    }
+
+    @Test
+    fun enemiesSeparateAlertReactAndSpawnHitParticles() {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z02, keepTitle = false)
+
+        // Place two E01 enemies nearly stacked on top of each other -> soft separation pushes them apart
+        val z02Melee = engine.enemies.filter { it.zone == ZoneId.Z02 && it.type == EnemyType.E01_ASH_WANDERER }
+        assertTrue(z02Melee.size >= 2)
+        val eA = z02Melee[0]
+        val eB = z02Melee[1]
+        eA.x = 28.0f
+        eB.x = 28.1f
+        engine.player.x = 25.0f
+        engine.cameraX = 27.0f
+        repeat(20) { engine.stepFrame(1f / 60f) }
+        assertTrue("Expected enemies to separate, dist=${abs(eA.x - eB.x)}", abs(eA.x - eB.x) > 0.35f)
+        assertTrue("Expected first-sight alert reaction", eA.hasAlerted || eB.hasAlerted)
+
+        // Damaging an enemy triggers procedural squash recoil and hit spark particles
+        engine.particles.clear()
+        engine.damageEnemy(eA, 15, 1f, isHeavy = true)
+        assertTrue("Expected hit recoil squash", eA.squashX < 0.95f && eA.squashY > 1.05f)
+        assertTrue("Expected hit spark particles", engine.particles.isNotEmpty())
+    }
 }

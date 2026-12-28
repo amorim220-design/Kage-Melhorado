@@ -1,5 +1,6 @@
 package com.example.game.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -23,7 +24,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -40,8 +45,8 @@ import com.example.ui.theme.*
 
 /**
  * Large, ergonomic, zero-latency multi-touch controls for mobile landscape play.
- * Uses direct pointer down/up events (no click debounce lag) so rapid 3-hit combos,
- * dash cancels, and 140ms perfect parries feel responsive on touch screens.
+ * Features variable jump height (release cuts jump peak), radial cooldown rings on
+ * Dash/Parry/Power pads, and instant pointer down/up detection with zero click debounce lag.
  */
 @Composable
 fun KageTouchControls(
@@ -70,6 +75,7 @@ fun KageTouchControls(
                 size = 56.dp,
                 accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
                 fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
+                cooldownFrac = hud.powerCooldownFrac,
                 isSquare = true,
                 onDown = { engine.input.powerPressed = true },
                 onUp = {}
@@ -131,6 +137,7 @@ fun KageTouchControls(
                     size = 58.dp,
                     accentColor = if (hud.parryReady) KageAmber else KageMutedText,
                     fillColor = KageGraphite.copy(alpha = 0.78f),
+                    cooldownFrac = hud.parryCooldownFrac,
                     onDown = {
                         engine.input.parryPressed = true
                         engine.input.parryHeld = true
@@ -145,6 +152,7 @@ fun KageTouchControls(
                     size = 58.dp,
                     accentColor = if (hud.dashReady) KageElectricCyan else KageMutedText,
                     fillColor = KageIndigo.copy(alpha = 0.78f),
+                    cooldownFrac = hud.dashCooldownFrac,
                     onDown = { engine.input.dashPressed = true },
                     onUp = {}
                 )
@@ -200,7 +208,7 @@ fun KageTouchControls(
                     accentColor = KageAshText,
                     fillColor = KageIndigo.copy(alpha = 0.80f),
                     onDown = { engine.input.jumpPressed = true },
-                    onUp = {}
+                    onUp = { engine.input.jumpReleased = true }
                 )
             }
         }
@@ -216,6 +224,7 @@ private fun TouchActionPad(
     size: Dp,
     accentColor: Color,
     fillColor: Color,
+    cooldownFrac: Float = 0f,
     isSquare: Boolean = false,
     onDown: () -> Unit,
     onUp: () -> Unit
@@ -248,6 +257,20 @@ private fun TouchActionPad(
             },
         contentAlignment = Alignment.Center
     ) {
+        if (cooldownFrac > 0.02f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val inset = 3.dp.toPx()
+                drawArc(
+                    color = KageElectricCyan.copy(alpha = 0.72f),
+                    startAngle = -90f,
+                    sweepAngle = 360f * (1f - cooldownFrac),
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = Size(this.size.width - inset * 2f, this.size.height - inset * 2f),
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
